@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal CRM | Customer & Lead Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --sidebar: #0f172a; --bg: #f1f5f9; --card: #ffffff; --text: #334155; --text-light: #64748b; --border: #e2e8f0; --success: #22c55e; --warning: #eab308; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* Sidebar Navigation */
+        .sidebar { width: 260px; background: var(--sidebar); color: #fff; display: flex; flex-direction: column; transition: transform 0.3s ease; z-index: 100; position: fixed; height: 100vh; }
+        .brand { padding: 24px; font-size: 22px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .brand span { color: #3b82f6; }
+        .nav-menu { list-style: none; padding: 20px 0; flex: 1; }
+        .nav-menu li a { display: flex; align-items: center; gap: 12px; padding: 14px 24px; color: #cbd5e1; text-decoration: none; font-size: 14px; transition: 0.2s; cursor: pointer; }
+        .nav-menu li a:hover, .nav-menu li a.active { background: rgba(255,255,255,0.05); color: #fff; border-left: 4px solid var(--primary); }
+        .nav-menu i { width: 20px; font-size: 16px; }
+
+        /* Main Content Wrapper */
+        .main-content { flex: 1; display: flex; flex-direction: column; margin-left: 260px; width: calc(100% - 260px); min-height: 100vh; }
+
+        /* Top Navigation Bar */
+        .topbar { background: var(--card); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); sticky: top; }
+        .menu-toggle { display: none; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text); }
+        
+        .top-icons { display: flex; align-items: center; gap: 24px; margin-left: auto; }
+        .notification { position: relative; cursor: pointer; color: var(--text-light); font-size: 18px; }
+        .notification::after { content: ''; position: absolute; top: 0; right: 0; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; border: 2px solid var(--card); }
+        .profile { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .profile img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+
+        /* Content Sections */
+        .dashboard-body { padding: 32px; display: none; animation: fadeIn 0.3s ease-in-out forwards; }
+        .dashboard-body.active-view { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .view-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+        .page-title { font-size: 24px; font-weight: 600; }
+        
+        /* Action Buttons */
+        .btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; text-decoration: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: white; border: 1px solid var(--border); color: var(--text); }
+        .btn-secondary:hover { background: var(--bg); }
+
+        /* Filters & Search Toolbar */
+        .toolbar { background: var(--card); padding: 16px; border-radius: 12px 12px 0 0; border: 1px solid var(--border); border-bottom: none; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+        .search-container { position: relative; min-width: 280px; }
+        .search-container input { width: 100%; padding: 10px 16px 10px 40px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; outline: none; }
+        .search-container i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-light); }
+        .filter-options { display: flex; gap: 12px; }
+        .filter-select { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: 14px; color: var(--text); outline: none; }
+
+        /* Responsive Data Tables */
+        .table-wrapper { background: var(--card); border-radius: 0 0 12px 12px; border: 1px solid var(--border); overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; min-width: 700px; }
+        .data-table th { background: #f8fafc; padding: 16px; font-weight: 600; color: var(--text-light); border-bottom: 1px solid var(--border); }
+        .data-table td { padding: 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .data-table tr:last-child td { border-bottom: none; }
+        
+        /* Badges */
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; display: inline-block; }
+        .badge-success { background: #f0fdf4; color: var(--success); }
+        .badge-warning { background: #fff7ed; color: var(--warning); }
+        .badge-danger { background: #fef2f2; color: var(--danger); }
+
+        /* Pagination */
+        .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 14px; color: var(--text-light); }
+        .pagination-pages { display: flex; gap: 6px; }
+        .page-num { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; transition: 0.2s; }
+        .page-num.active, .page-num:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Modern Forms (Add Customer / Lead) */
+        .form-card { background: var(--card); padding: 32px; border-radius: 12px; border: 1px solid var(--border); max-width: 800px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 24px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 14px; font-weight: 500; color: var(--text); }
+        .form-group input, .form-group select, .form-group textarea { padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; outline: none; transition: 0.2s; width: 100%; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .form-actions { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border); padding-top: 20px; }
+
+        /* Profile Cards & Layout */
+        .profile-layout { display: grid; grid-template-columns: 280px 1fr; gap: 32px; align-items: start; }
+        .profile-sidebar { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 24px; text-align: center; }
+        .profile-avatar { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 16px; border: 4px solid #f1f5f9; }
+        .profile-info h3 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+        .profile-info p { font-size: 14px; color: var(--text-light); margin-bottom: 16px; }
+        .profile-details-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 32px; }
+        .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+        .detail-item h4 { font-size: 12px; text-transform: uppercase; color: var(--text-light); letter-spacing: 0.5px; margin-bottom: 4px; }
+        .detail-item p { font-size: 15px; font-weight: 500; }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 992px) {
+            .profile-layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; }
+            .menu-toggle { display: block; }
+            .topbar { padding: 16px; }
+            .dashboard-body { padding: 20px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .search-container { min-width: 100%; }
+            .filter-options { width: 100%; }
+            .filter-select { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">Uni<span>CRM</span></div>
+        <ul class="nav-menu">
+            <li><a href="dashboard.html"><i class="fa-solid fa-house"></i> Dashboard Home</a></li>
+            <li><a onclick="switchView('customer-list-view')" id="nav-customer-list" class="active"><i class="fa-solid fa-users"></i> Customers</a></li>
+            <li><a onclick="switchView('lead-view')" id="nav-leads"><i class="fa-solid fa-filter"></i> Leads</a></li>
+            <li><a href="#"><i class="fa-solid fa-briefcase"></i> Employees</a></li>
+            <li><a href="#"><i class="fa-solid fa-list-check"></i> Tasks</a></li>
+            <li><a href="#"><i class="fa-regular fa-calendar"></i> Meetings</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Navigation -->
+        <header class="topbar">
+            <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('active')">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="top-icons">
+                <div class="notification"><i class="fa-regular fa-bell"></i></div>
+                <div class="profile">
+                    <img src="https://ui-avatars.com/api/?name=Admin+User&background=2563eb&color=fff" alt="User Profile">
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= PAGE 1: CUSTOMER LIST ================= -->
+        <div id="customer-list-view" class="dashboard-body active-view">
+            <div class="view-header">
+                <h1 class="page-title">Customers</h1>
+                <button class="btn btn-primary" onclick="switchView('add-customer-view')"><i class="fa-solid fa-plus"></i> Add Customer</button>
+            </div>
+            
+            <div class="toolbar">
+                <div class="search-container">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Search customers...">
+                </div>
+                <div class="filter-options">
+                    <select class="filter-select"><option>Status: All</option><option>Active</option><option>Inactive</option></select>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Company</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Arsalan Khan</strong></td>
+                            <td>Nexus Tech</td>
+                            <td>arsalan@nexus.com</td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>
+                                <button class="btn btn-secondary" style="padding:6px 12px;" onclick="switchView('customer-profile-view')">View Profile</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Zainab Yusuf</strong></td>
+                            <td>Starlight Media</td>
+                            <td>zainab@starlight.pk</td>
+                            <td><span class="badge badge-danger">Inactive</span></td>
+                            <td>
+                                <button class="btn btn-secondary" style="padding:6px 12px;" onclick="switchView('customer-profile-view')">View Profile</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination">
+                <span>Showing 1-2 of 2 entries</span>
+                <div class="pagination-pages"><div class="page-num active">1</div></div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 2: ADD CUSTOMER FORM ================= -->
+        <div id="add-customer-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Add New Customer</h1>
+            </div>
+            <div class="form-card">
+                <form onsubmit="event.preventDefault(); switchView('customer-list-view');">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Full Name</label><input type="text" placeholder="e.g. Ali Ahmed" required></div>
+                        <div class="form-group"><label>Company Name</label><input type="text" placeholder="e.g. Apex Industries"></div>
+                        <div class="form-group"><label>Email Address</label><input type="email" placeholder="name@company.com" required></div>
+                        <div class="form-group"><label>Phone Number</label><input type="tel" placeholder="+92 300 1234567"></div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="switchView('customer-list-view')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Customer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 3: CUSTOMER PROFILE ================= -->
+        <div id="customer-profile-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Customer Profile</h1>
+                <button class="btn btn-secondary" onclick="switchView('customer-list-view')"><i class="fa-solid fa-arrow-left"></i> Back to List</button>
+            </div>
+            <div class="profile-layout">
+                <div class="profile-sidebar">
+                    <img src="https://ui-avatars.com/api/?name=Arsalan+Khan&background=0f172a&color=fff" class="profile-avatar" alt="Avatar">
+                    <div class="profile-info">
+                        <h3>Arsalan Khan</h3>
+                        <p>Nexus Tech</p>
+                        <span class="badge badge-success">Active Customer</span>
+                    </div>
+                </div>
+                <div class="profile-details-card">
+                    <h2 style="font-size:18px; margin-bottom:20px; font-weight:600;">Contact Information</h2>
+                    <div class="details-grid">
+                        <div class="detail-item"><h4>Email</h4><p>arsalan@nexus.com</p></div>
+                        <div class="detail-item"><h4>Phone</h4><p>+92 321 9876543</p></div>
+                        <div class="detail-item"><h4>Country</h4><p>Pakistan</p></div>
+                        <div class="detail-item"><h4>Assigned Manager</h4><p>Admin User</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 4: LEAD MANAGEMENT ================= -->
+        <div id="lead-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Lead Management</h1>
+                <button class="btn btn-primary" onclick="switchView('add-lead-view')"><i class="fa-solid fa-plus"></i> Add Lead</button>
+            </div>
+            <div class="toolbar">
+                <div class="search-container">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Search leads...">
+                </div>
+                <div class="filter-options">
+                    <select class="filter-select"><option>Stage: All</option><option>New</option><option>Contacted</option><option>Qualified</option></select>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Lead Source</th>
+                            <th>Company</th>
+                            <th>Estimated Value</th>
+                            <th>Deal Stage</th>
+                            <th>Last Contact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Inbound Web Enquiry</strong></td>
+                            <td>CloudScale Solutions</td>
+                            <td>$4,500</td>
+                            <td><span class="badge badge-warning">Contacted</span></td>
+                            <td>July 02, 2026</td>
+                        </tr>
+                        <tr>
+                            <td><strong>LinkedIn Outreach</strong></td>
+                            <td>Innovate Lab</td>
+                            <td>$12,000</td>
+                            <td><span class="badge badge-success">Qualified</span></td>
+                            <td>June 28, 2026</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 5: ADD LEAD FORM ================= -->
+        <div id="add-lead-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Add New Lead</h1>
+            </div>
+            <div class="form-card">
+                <form onsubmit="event.preventDefault(); switchView('lead-view');">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Lead Source / Title</label><input type="text" placeholder="e.g. Website Demo Request" required></div>
+                        <div class="form-group"><label>Company</label><input type="text" placeholder="e.g. ByteSize Corp" required></div>
+                        <div class="form-group"><label>Estimated Deal Value ($)</label><input type="number" placeholder="5000"></div>
+                        <div class="form-group">
+                            <label>Deal Stage</label>
+                            <select>
+                                <option>New</option>
+                                <option>Contacted</option>
+                                <option>Proposal Sent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="switchView('lead-view')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Lead</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function switchView(viewId) {
+            document.querySelectorAll('.dashboard-body').forEach(view => view.classList.remove('active-view'));
+            document.getElementById(viewId).classList.add('active-view');
+            
+            document.querySelectorAll('.nav-menu li a').forEach(link => link.classList.remove('active'));
+            if(viewId === 'customer-list-view' || viewId === 'add-customer-view' || viewId === 'customer-profile-view') {
+                document.getElementById('nav-customer-list').classList.add('active');
+            } else if (viewId === 'lead-view' || viewId === 'add-lead-view') {
+                document.getElementById('nav-leads').classList.add('active');
+            }
+            document.getElementById('sidebar').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
