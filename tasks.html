@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal CRM | Employee & Task Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --sidebar: #0f172a; --bg: #f1f5f9; --card: #ffffff; --text: #334155; --text-light: #64748b; --border: #e2e8f0; --success: #22c55e; --warning: #eab308; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* Navigation Layout */
+        .sidebar { width: 260px; background: var(--sidebar); color: #fff; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; transition: transform 0.3s ease; }
+        .brand { padding: 24px; font-size: 22px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .brand span { color: #3b82f6; }
+        .nav-menu { list-style: none; padding: 20px 0; flex: 1; }
+        .nav-menu li a { display: flex; align-items: center; gap: 12px; padding: 14px 24px; color: #cbd5e1; text-decoration: none; font-size: 14px; cursor: pointer; border-left: 4px solid transparent; }
+        .nav-menu li a:hover, .nav-menu li a.active { background: rgba(255,255,255,0.05); color: #fff; border-left-color: var(--primary); }
+        .nav-menu i { width: 20px; font-size: 16px; }
+
+        .main-content { flex: 1; margin-left: 260px; width: calc(100% - 260px); min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar { background: var(--card); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .menu-toggle { display: none; background: none; border: none; font-size: 20px; cursor: pointer; }
+
+        /* Dynamic Views */
+        .dashboard-body { padding: 32px; display: none; animation: fadeIn 0.25s ease-out forwards; }
+        .dashboard-body.active-view { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        .view-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+        .page-title { font-size: 24px; font-weight: 600; }
+
+        /* Utility Components */
+        .btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; text-decoration: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: white; border: 1px solid var(--border); color: var(--text); }
+        .btn-secondary:hover { background: var(--bg); }
+
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+        .priority-high { background: #fef2f2; color: var(--danger); }
+        .priority-medium { background: #fff7ed; color: var(--warning); }
+        .priority-low { background: #f0fdf4; color: var(--success); }
+
+        /* Grid Frameworks */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+
+        /* Employee Cards UI */
+        .employee-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 24px; text-align: center; transition: 0.2s; }
+        .employee-card:hover { transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
+        .emp-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin: 0 auto 16px; border: 3px solid #f1f5f9; }
+        .emp-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+        .emp-role { font-size: 13px; color: var(--text-light); margin-bottom: 16px; }
+        .emp-stats { display: flex; justify-content: space-around; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; }
+        .stat-box h4 { font-size: 16px; font-weight: 600; color: var(--text); }
+        .stat-box p { font-size: 11px; color: var(--text-light); text-transform: uppercase; }
+
+        /* Task Cards & Progress Bars UI */
+        .task-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        .task-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .task-title { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4; }
+        .task-desc { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+        
+        .progress-container { margin-top: 4px; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-light); margin-bottom: 6px; }
+        .progress-bar-bg { background: #e2e8f0; height: 6px; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { background: var(--primary); height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+        .task-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+        .assignee { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+        .assignee img { width: 24px; height: 24px; border-radius: 50%; }
+
+        /* Employee Profile UI */
+        .profile-hero { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 32px; display: flex; gap: 32px; align-items: center; margin-bottom: 24px; }
+        .profile-hero-avatar { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 4px solid #f1f5f9; }
+        .profile-meta h2 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+        .profile-meta p { color: var(--text-light); font-size: 14px; margin-bottom: 12px; }
+
+        /* Modal/Form Architecture */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+        .modal-overlay.modal-open { display: flex; }
+        .modal-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); width: 100%; max-width: 550px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); animation: slideUp 0.2s ease-out; }
+        @keyframes slideUp { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 18px; font-weight: 600; }
+        .close-modal { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text-light); }
+        
+        .modal-body { padding: 24px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+        .form-group label { font-size: 13px; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; outline: none; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+
+        /* Responsive Settings */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; }
+            .menu-toggle { display: block; }
+            .profile-hero { flex-direction: column; text-align: center; padding: 24px; }
+            .dashboard-body { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">Uni<span>CRM</span></div>
+        <ul class="nav-menu">
+    <li><a href="dashboard.html"><i class="fa-solid fa-house"></i> Dashboard Home</a></li>
+    <li><a href="management.html"><i class="fa-solid fa-users"></i> Customers</a></li>
+    <li><a href="management.html"><i class="fa-solid fa-filter"></i> Leads</a></li>
+    <li><a onclick="switchView('emp-list-view')" id="nav-emp" class="active"><i class="fa-solid fa-briefcase"></i> Employees</a></li>
+    <li><a onclick="switchView('task-list-view')" id="nav-tasks"><i class="fa-solid fa-list-check"></i> Tasks</a></li>
+</ul>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+        <!-- Top Navigation -->
+        <header class="topbar">
+            <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('active')">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div style="font-weight: 500; font-size: 14px; color: var(--text-light);">Workspace / Team Portal</div>
+        </header>
+
+        <!-- ================= PAGE 1: EMPLOYEE LIST ================= -->
+        <div id="emp-list-view" class="dashboard-body active-view">
+            <div class="view-header">
+                <h1 class="page-title">Our Team</h1>
+            </div>
+            
+            <div class="card-grid">
+                <!-- Employee Card 1 -->
+                <div class="employee-card">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" class="emp-avatar" alt="Team Member">
+                    <div class="emp-name">Ayesha Malik</div>
+                    <div class="emp-role">Senior UI/UX Designer</div>
+                    <button class="btn btn-secondary" style="width:100%; justify-content:center;" onclick="switchView('emp-profile-view')">View Workspace</button>
+                    <div class="emp-stats">
+                        <div class="stat-box"><h4>4</h4><p>Active</p></div>
+                        <div class="stat-box"><h4>12</h4><p>Completed</p></div>
+                    </div>
+                </div>
+
+                <!-- Employee Card 2 -->
+                <div class="employee-card">
+                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150" class="emp-avatar" alt="Team Member">
+                    <div class="emp-name">Bilal Ahmed</div>
+                    <div class="emp-role">Full Stack Developer</div>
+                    <button class="btn btn-secondary" style="width:100%; justify-content:center;" onclick="switchView('emp-profile-view')">View Workspace</button>
+                    <div class="emp-stats">
+                        <div class="stat-box"><h4>2</h4><p>Active</p></div>
+                        <div class="stat-box"><h4>18</h4><p>Completed</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 2: EMPLOYEE PROFILE ================= -->
+        <div id="emp-profile-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Employee Workspace</h1>
+                <button class="btn btn-secondary" onclick="switchView('emp-list-view')"><i class="fa-solid fa-arrow-left"></i> Team Directory</button>
+            </div>
+
+            <div class="profile-hero">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" class="profile-hero-avatar" alt="Avatar">
+                <div class="profile-meta">
+                    <h2>Ayesha Malik</h2>
+                    <p><i class="fa-solid fa-briefcase" style="margin-right:6px;"></i> Product & Design Division — Senior UI/UX Designer</p>
+                    <span class="badge priority-low">Available for Tasks</span>
+                </div>
+            </div>
+
+            <h3 style="font-size:16px; margin-bottom:16px; font-weight:600;">Assigned Operational Tasks</h3>
+            <div class="card-grid">
+                <div class="task-card">
+                    <div class="task-header">
+                        <div class="task-title">Revamp CRM Customer Grid Layout</div>
+                        <span class="badge priority-high">High</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-label"><span>Task Progress</span><span>75%</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 75%;"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 3: TASK LIST ================= -->
+        <div id="task-list-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Central Task Board</h1>
+                <button class="btn btn-primary" onclick="toggleModal(true)"><i class="fa-solid fa-plus"></i> Create Task</button>
+            </div>
+
+            <div class="card-grid">
+                <!-- Task Card 1 -->
+                <div class="task-card">
+                    <div class="task-header">
+                        <div class="task-title">Fix Navigation Dropdown Bug</div>
+                        <span class="badge priority-high">High</span>
+                    </div>
+                    <p class="task-desc">Resolve responsive navigation folding alignment glitches occurring on Safari mobile viewports.</p>
+                    <div class="progress-container">
+                        <div class="progress-label"><span>Progress</span><span>40%</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 40%; background: var(--warning);"></div></div>
+                    </div>
+                    <div class="task-footer">
+                        <div class="assignee"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50" alt="User"><span>Bilal Ahmed</span></div>
+                    </div>
+                </div>
+
+                <!-- Task Card 2 -->
+                <div class="task-card">
+                    <div class="task-header">
+                        <div class="task-title">Design Analytics Infographic</div>
+                        <span class="badge priority-medium">Medium</span>
+                    </div>
+                    <p class="task-desc">Draft Vector layouts and dashboard charts for exporting reports into clean high-res PDFs.</p>
+                    <div class="progress-container">
+                        <div class="progress-label"><span>Progress</span><span>100%</span></div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 100%; background: var(--success);"></div></div>
+                    </div>
+                    <div class="task-footer">
+                        <div class="assignee"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50" alt="User"><span>Ayesha Malik</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= PAGE 4: CREATE TASK MODAL FORM ================= -->
+    <div class="modal-overlay" id="task-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Create New Project Task</h3>
+                <button class="close-modal" onclick="toggleModal(false)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="event.preventDefault(); toggleModal(false); switchView('task-list-view');">
+                    <div class="form-group"><label>Task Title</label><input type="text" placeholder="e.g. Set up API Integrations" required></div>
+                    <div class="form-group"><label>Description</label><textarea rows="3" placeholder="Describe the workflow requirements..."></textarea></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                        <div class="form-group">
+                            <label>Priority Label</label>
+                            <select><option>Low</option><option>Medium</option><option>High</option></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Assign Team Member</label>
+                            <select><option>Ayesha Malik</option><option>Bilal Ahmed</option></select>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:12px;">
+                        <button type="button" class="btn btn-secondary" onclick="toggleModal(false)">Discard</button>
+                        <button type="submit" class="btn btn-primary">Dispatch Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchView(viewId) {
+            document.querySelectorAll('.dashboard-body').forEach(view => view.classList.remove('active-view'));
+            document.getElementById(viewId).classList.add('active-view');
+            
+            document.querySelectorAll('.nav-menu li a').forEach(link => link.classList.remove('active'));
+            if(viewId === 'emp-list-view' || viewId === 'emp-profile-view') {
+                document.getElementById('nav-emp').classList.add('active');
+            } else if (viewId === 'task-list-view') {
+                document.getElementById('nav-tasks').classList.add('active');
+            }
+            document.getElementById('sidebar').classList.remove('active');
+        }
+
+        function toggleModal(open) {
+            const modal = document.getElementById('task-modal');
+            if(open) modal.classList.add('modal-open');
+            else modal.classList.remove('modal-open');
+        }
+    </script>
+</body>
+</html>
