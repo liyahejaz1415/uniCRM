@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal CRM | Meetings, Calendars & Reports</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --sidebar: #0f172a; --bg: #f1f5f9; --card: #ffffff; --text: #334155; --text-light: #64748b; --border: #e2e8f0; --success: #22c55e; --warning: #eab308; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* Sidebar Navigation Layout */
+        .sidebar { width: 260px; background: var(--sidebar); color: #fff; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; transition: transform 0.3s ease; }
+        .brand { padding: 24px; font-size: 22px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .brand span { color: #3b82f6; }
+        .nav-menu { list-style: none; padding: 20px 0; flex: 1; }
+        .nav-menu li a { display: flex; align-items: center; gap: 12px; padding: 14px 24px; color: #cbd5e1; text-decoration: none; font-size: 14px; cursor: pointer; border-left: 4px solid transparent; }
+        .nav-menu li a:hover, .nav-menu li a.active { background: rgba(255,255,255,0.05); color: #fff; border-left-color: var(--primary); }
+        .nav-menu i { width: 20px; font-size: 16px; }
+
+        /* Main View Framework */
+        .main-content { flex: 1; margin-left: 260px; width: calc(100% - 260px); min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar { background: var(--card); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .menu-toggle { display: none; background: none; border: none; font-size: 20px; cursor: pointer; }
+
+        /* Tab Switchable Blocks */
+        .dashboard-body { padding: 32px; display: none; animation: slideUp 0.2s ease-out forwards; }
+        .dashboard-body.active-view { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .view-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+        .page-title { font-size: 24px; font-weight: 600; }
+
+        /* General Styling Utilities */
+        .btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: white; border: 1px solid var(--border); color: var(--text); }
+
+        /* ================= DAY 4 COMPONENT STYLES ================= */
+        /* 1. Analytics & Metrics Cards */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .metric-card { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); }
+        .metric-label { font-size: 13px; color: var(--text-light); text-transform: uppercase; font-weight: 500; margin-bottom: 8px; }
+        .metric-value { font-size: 28px; font-weight: 700; color: var(--sidebar); display: flex; align-items: baseline; gap: 8px; }
+        .metric-growth { font-size: 12px; font-weight: 600; color: var(--success); }
+
+        /* Simulated Layout Report Charts */
+        .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 32px; }
+        .chart-card { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); min-height: 300px; display: flex; flex-direction: column; }
+        .chart-mock { flex: 1; border: 2px dashed var(--border); border-radius: 8px; margin-top: 16px; display: flex; align-items: flex-end; justify-content: space-around; padding: 20px; background: #fafafa; }
+        .chart-bar { width: 40px; background: var(--primary); border-radius: 6px 6px 0 0; transition: 0.3s; position: relative; }
+        .chart-bar:nth-child(2) { background: #3b82f6; height: 75% !important; }
+        .chart-bar:nth-child(3) { background: #60a5fa; height: 90% !important; }
+
+        /* 2. Calendar Layout UI */
+        .calendar-layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+        .calendar-container { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+        .day-label { font-size: 13px; font-weight: 600; color: var(--text-light); padding-bottom: 8px; }
+        .calendar-day { background: var(--bg); aspect-ratio: 1.2; border-radius: 8px; display: flex; flex-direction: column; align-items: flex-end; padding: 8px; font-size: 13px; font-weight: 500; position: relative; cursor: pointer; }
+        .calendar-day:hover { background: #e2e8f0; }
+        .calendar-day.has-event::after { content: ''; position: absolute; bottom: 8px; left: 8px; width: 6px; height: 6px; background: var(--primary); border-radius: 50%; }
+
+        /* 3. Meeting Cards Panel */
+        .meetings-sidebar { background: var(--card); padding: 24px; border-radius: 12px; border: 1px solid var(--border); }
+        .meeting-card { border-left: 4px solid var(--primary); background: #f8fafc; padding: 14px; border-radius: 0 8px 8px 0; margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+        .meeting-card.warning-status { border-left-color: var(--warning); }
+        .meeting-time { font-size: 12px; font-weight: 600; color: var(--primary); }
+        .meeting-title { font-size: 14px; font-weight: 600; }
+        .meeting-desc { font-size: 12px; color: var(--text-light); }
+
+        /* 4. Notification Panel & Timeline Design */
+        .notification-list { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 24px; max-width: 800px; }
+        .timeline-item { display: flex; gap: 20px; position: relative; padding-bottom: 24px; }
+        .timeline-item::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--border); }
+        .timeline-item:last-child::before { display: none; }
+        .timeline-badge { width: 32px; height: 32px; border-radius: 50%; background: #eff6ff; color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; z-index: 2; }
+        .timeline-badge.alert { background: #fef2f2; color: var(--danger); }
+        .timeline-content { background: #f8fafc; padding: 16px; border-radius: 8px; flex: 1; }
+        .timeline-time { font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+        .timeline-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            .calendar-layout, .charts-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; }
+            .menu-toggle { display: block; }
+            .dashboard-body { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Layout Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">Uni<span>CRM</span></div>
+       <ul class="nav-menu">
+    <li><a href="dashboard.html"><i class="fa-solid fa-house"></i> Dashboard Home</a></li>
+    <li><a href="management.html"><i class="fa-solid fa-users"></i> Customers</a></li>
+    <li><a href="management.html"><i class="fa-solid fa-filter"></i> Leads</a></li>
+    <li><a href="tasks.html"><i class="fa-solid fa-briefcase"></i> Employees</a></li>
+    <li><a href="tasks.html"><i class="fa-solid fa-list-check"></i> Tasks</a></li>
+    <li><a onclick="switchView('calendar-view')" id="nav-cal" class="active"><i class="fa-regular fa-calendar"></i> Meetings</a></li>
+    <li><a onclick="switchView('reports-view')" id="nav-rep"><i class="fa-solid fa-chart-line"></i> Analytics</a></li>
+</ul>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+        <!-- Top Navigation Topbar -->
+        <header class="topbar">
+            <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('active')">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <button class="btn btn-secondary" onclick="switchView('notification-view')" style="position:relative; padding:10px;">
+                <i class="fa-regular fa-bell"></i>
+                <span style="position:absolute; top:-2px; right:-2px; width:8px; height:8px; background:var(--danger); border-radius:50%;"></span>
+            </button>
+        </header>
+
+        <!-- ================= VIEW 1: MEETINGS & CALENDAR ================= -->
+        <div id="calendar-view" class="dashboard-body active-view">
+            <div class="view-header">
+                <h1 class="page-title">Meetings & Schedules</h1>
+                <button class="btn btn-primary" onclick="alert('Scheduler sheet form initialized locally.')"><i class="fa-solid fa-plus"></i> Schedule Meeting</button>
+            </div>
+
+            <div class="calendar-layout">
+                <!-- Grid Calendar UI Component -->
+                <div class="calendar-container">
+                    <div class="calendar-header">
+                        <h2 style="font-size:16px; font-weight:600;">July 2026</h2>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn btn-secondary" style="padding:6px 12px;"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button class="btn btn-secondary" style="padding:6px 12px;"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="calendar-grid">
+                        <div class="day-label">Mon</div><div class="day-label">Tue</div><div class="day-label">Wed</div><div class="day-label">Thu</div><div class="day-label">Fri</div><div class="day-label">Sat</div><div class="day-label">Sun</div>
+                        
+                        <!-- Simulated Calendar Blocks -->
+                        <div class="calendar-day">29</div><div class="calendar-day">30</div>
+                        <div class="calendar-day has-event">1</div><div class="calendar-day">2</div>
+                        <div class="calendar-day">3</div><div class="calendar-day has-event" style="background:#eff6ff; color:var(--primary); font-weight:700;">4</div>
+                        <div class="calendar-day">5</div><div class="calendar-day">6</div><div class="calendar-day">7</div>
+                        <div class="calendar-day">8</div><div class="calendar-day">9</div><div class="calendar-day">10</div>
+                        <!-- ... rest grid padded automatically ... -->
+                    </div>
+                </div>
+
+                <!-- Meeting Cards Panel Component -->
+                <div class="meetings-sidebar">
+                    <h3 style="font-size:15px; margin-bottom:16px; font-weight:600;">Upcoming Agendas</h3>
+                    <div class="meeting-card">
+                        <div class="meeting-time">11:00 AM - 11:30 AM</div>
+                        <div class="meeting-title">Project Sprint Align</div>
+                        <div class="meeting-desc">Briefing milestone review for system modules sync.</div>
+                    </div>
+                    <div class="meeting-card warning-status">
+                        <div class="meeting-time">03:00 PM - 04:00 PM</div>
+                        <div class="meeting-title">Client Feedback Review</div>
+                        <div class="meeting-desc">Analyzing customer revision loops with Nexus Corp team.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 2: REPORTS & ANALYTICS ================= -->
+        <div id="reports-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Performance Analytics</h1>
+            </div>
+
+            <!-- Analytics Cards Framework -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Total Pipeline Revenue</div>
+                    <div class="metric-value">$48,250 <span class="metric-growth">+12.5%</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Lead Conversion Rate</div>
+                    <div class="metric-value">24.3% <span class="metric-growth">+4.1%</span></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Closed Deal Contracts</div>
+                    <div class="metric-value">18 <span class="metric-growth" style="color:var(--warning);">0.0%</span></div>
+                </div>
+            </div>
+
+            <!-- Custom Mock Chart Panels -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 style="font-size:15px; font-weight:600;">Monthly Conversion Performance</h3>
+                    <div class="chart-mock">
+                        <div class="chart-bar" style="height: 45%;"></div>
+                        <div class="chart-bar" style="height: 75%;"></div>
+                        <div class="chart-bar" style="height: 90%;"></div>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 style="font-size:15px; font-weight:600;">Deal Stage Distribution</h3>
+                    <div style="margin-top:24px; display:flex; flex-direction:column; gap:12px;">
+                        <div><div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;"><span>Proposal Out</span><span>65%</span></div>
+                        <div style="background:#e2e8f0; height:6px; border-radius:4px;"><div style="background:var(--primary); height:100%; width:65%; border-radius:4px;"></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 3: NOTIFICATIONS TIMELINE ================= -->
+        <div id="notification-view" class="dashboard-body">
+            <div class="view-header">
+                <h1 class="page-title">Operational Notifications</h1>
+            </div>
+
+            <!-- Notification Panel & Timeline Design Core -->
+            <div class="notification-list">
+                <div class="timeline-item">
+                    <div class="timeline-badge"><i class="fa-solid fa-envelope"></i></div>
+                    <div class="timeline-content">
+                        <div class="timeline-time">12 mins ago</div>
+                        <div class="timeline-title">New Inbound Lead Dispatched</div>
+                        <p style="font-size:13px; color:var(--text-light);">CloudScale Solutions submitted an evaluation form under your queue.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-badge alert"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="timeline-content">
+                        <div class="timeline-time">2 hours ago</div>
+                        <div class="timeline-title">Task Deadline Approaching</div>
+                        <p style="font-size:13px; color:var(--text-light);">"Revamp CRM Customer Grid Layout" is marked due within the next 24 hours.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function switchView(viewId) {
+            document.querySelectorAll('.dashboard-body').forEach(view => view.classList.remove('active-view'));
+            document.getElementById(viewId).classList.add('active-view');
+            
+            document.querySelectorAll('.nav-menu li a').forEach(link => link.classList.remove('active'));
+            if(viewId === 'calendar-view') {
+                document.getElementById('nav-cal').classList.add('active');
+            } else if (viewId === 'reports-view') {
+                document.getElementById('nav-rep').classList.add('active');
+            }
+            document.getElementById('sidebar').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
